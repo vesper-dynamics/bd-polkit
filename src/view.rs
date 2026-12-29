@@ -1,7 +1,7 @@
 //! Native GPUI prompt. No input field for secrets or real account selection.
 use bd_gui::{
-    ButtonVariant, Icon, Role, badge, button, button_variant, card, col, color, divider_h,
-    drag_spacer, icon_button, resize_grips, row, section_label, titlebar_shell,
+    ButtonVariant, Icon, Role, button, button_variant, col, color, drag_spacer, icon_button,
+    keyboard_group, resize_grips, row, section_label, titlebar_shell,
 };
 use bd_polkit::{
     fixture::Fixture,
@@ -64,7 +64,7 @@ impl Authentication {
                     .px_3()
                     .gap_2()
                     .child(div().text_color(color(Role::Accent)).child("◆"))
-                    .child("Baby Dragon Authentication")
+                    .child("Vesper · Authentication preview")
                     .when(client, |d| {
                         d.on_mouse_down(gpui::MouseButton::Left, |e, w, _| {
                             if e.click_count == 2 {
@@ -121,7 +121,7 @@ impl Authentication {
                 .child(div().text_color(color(Role::Muted)).text_size(px(12.)).child(prompt.action.clone()))
                 .child(section_label("Synthetic identity"))
                 .child(identity_buttons)
-                .child(div().p_3().bg(bd_gui::canvas_bg()).rounded(px(7.)).text_color(color(Role::Muted))
+                .child(div().text_color(color(Role::Muted))
                     .child(if reviewing {
                         "You reviewed the fixture challenge. Acknowledgement will end the request with a mock error, not grant authorization."
                     } else {
@@ -143,7 +143,7 @@ impl Authentication {
                             }
                             cx.notify();
                         }))))
-                .child(button_variant("authority-cancel", "Simulate authority cancellation", ButtonVariant::Secondary).on_click(cx.listener(|v,_,_,cx| {
+                .child(button_variant("authority-cancel", "Simulate authority cancellation", ButtonVariant::Ghost).on_click(cx.listener(|v,_,_,cx| {
                     v.fixture.cancel_from_authority(); cx.notify();
                 })))
         } else {
@@ -183,27 +183,33 @@ impl Authentication {
                     })),
                 )
         };
-        card()
-            .p_6()
+        col()
             .gap_5()
             .w_full()
             .max_w(px(520.))
-            .child(div().text_size(px(27.)).child("Authentication request"))
-            .child(badge("DEVELOPMENT FIXTURE ONLY", true))
+            .child(
+                div()
+                    .text_size(px(27.))
+                    .child("Mock authentication request"),
+            )
+            .child(
+                div()
+                    .text_color(color(Role::Accent))
+                    .text_size(px(13.))
+                    .child("Development only. No credentials or real authorization."),
+            )
             .child(body)
     }
 }
 impl gpui::Render for Authentication {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .relative()
+        keyboard_group(div().relative())
             .size_full()
             .flex()
             .flex_col()
             .bg(bd_gui::canvas_bg())
             .text_color(color(Role::Body))
             .child(self.chrome(w))
-            .child(divider_h())
             .child(
                 div()
                     .flex_1()
@@ -213,26 +219,16 @@ impl gpui::Render for Authentication {
                     .child(
                         div()
                             .w_full()
-                            .min_h(px(490.))
+                            .min_h(
+                                (w.viewport_size().height - px(bd_gui::HEADER_HEIGHT))
+                                    .max(px(490.)),
+                            )
                             .flex()
                             .items_center()
                             .justify_center()
                             .p_6()
                             .child(self.panel(cx)),
                     ),
-            )
-            .child(divider_h())
-            .child(
-                row()
-                    .px_4()
-                    .py_2()
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_color(color(Role::Muted))
-                            .child("Private mock D-Bus · no credentials · no elevated commands"),
-                    )
-                    .child(badge("NO REAL AUTH", false)),
             )
             .children(resize_grips(w))
     }
