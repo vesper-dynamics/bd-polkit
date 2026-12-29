@@ -27,3 +27,19 @@ ordinary mock GPUI window, not a trusted desktop authentication prompt.
 [Architecture](docs/architecture.md) · [Security](SECURITY.md) · [Handoff](HANDOFF.md)
 
 MIT licensed. Part of [Baby Dragon](https://github.com/vesper-dynamics/baby-dragon).
+
+## Verify the real polkit helper boundary, without host authorization
+
+```sh
+./scripts/helper-fixture-check
+```
+
+The separate, uninstalled native test client uses the official
+`PolkitAgentSession` API and the existing installed polkit helper, a private
+synthetic PAM stack, and a private mock authority that always denies. In a
+fresh user/mount/net/PID namespace, it masks host `/etc`, `/run`, `/tmp` and
+`/var/log`. The correct **synthetic** password causes the helper to send an
+actual response for the fixture identity/cookie; the mock still denies it.
+Wrong password and cancellation send no authority response. No actual
+authorization, helper installation, password input or host setting occurs.
+See [the production gates](docs/helper-validation.md).

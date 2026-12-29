@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.0-dev
+- Exercise the official polkit helper with real synthetic PAM, exact mock authority response verification and unconditional authority denial; no authorization gained.
 
 - Add native GPUI private authentication-agent fixture.
 - Genuine polkit D-Bus registration and Begin/Cancel lifecycle with bounded,

@@ -1,0 +1,52 @@
+#!/bin/bash
+# Real libpolkit-agent API, but only on a disposable private bus and synthetic PAM.
+# No host agent socket, PAM files, credentials, elevation or permissions change.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root="$PWD"
+mkdir -p "$root/target"
+scratch=$(mktemp -d "$root/target/helper-fixture.XXXXXX")
+trap 'rm -rf -- "$scratch"' EXIT
+cc -std=c17 -Wall -Wextra -Werror -O2 fixtures/helper_fixture.c $(pkg-config --cflags --libs polkit-agent-1) -o "$scratch/client"
+if "$scratch/client" challenge >"$scratch/refusal" 2>&1; then
+    echo "FAIL: helper fixture accepted host environment" >&2
+    exit 1
+fi
+grep -q 'isolated synthetic polkit fixture required' "$scratch/refusal"
+unshare --user --map-root-user --mount --net --pid --fork --mount-proc --propagation private \
+    bash -c '
+      set -euo pipefail
+      read -r inside outside count < /proc/self/uid_map
+      test "$inside" = 0 && test "$outside" != 0 && test "$count" = 1
+      for directory in /etc /tmp /run /var/log; do
+          mount -t tmpfs -o mode=755,size=16M tmpfs "$directory"
+          test "$(stat -f -c %T "$directory")" = tmpfs
+      done
+      chmod 1777 /tmp
+      umask 077
+      mkdir /run/dbus
+      mkdir /etc/pam.d
+      printf "BD_POLKIT_SYNTHETIC_ONLY\n" > /etc/bd-polkit-fixture-only
+      printf "passwd: files\ngroup: files\nshadow: files\n" >/etc/nsswitch.conf
+      printf "root:x:0:0:synthetic root:/tmp:/bin/false\nbd-fixture:x:1000:1000:synthetic identity:/tmp:/bin/false\n" >/etc/passwd
+      printf "root:x:0:\nbd-fixture:x:1000:\n" >/etc/group
+      hash=$(printf "%s\n" BD-fixture-only-password-2026 | /usr/bin/openssl passwd -6 -salt BDfixtureOnly -stdin)
+      printf "root:!:20000:0:99999:7:::\nbd-fixture:%s:20000:0:99999:7:::\n" "$hash" >/etc/shadow
+      chmod 644 /etc/passwd /etc/group /etc/nsswitch.conf
+      printf "auth required /usr/lib/security/pam_unix.so nodelay\naccount required /usr/lib/security/pam_unix.so\n" >/etc/pam.d/polkit-1
+      cat > /tmp/bus.conf <<CONFIG
+<busconfig><type>system</type><listen>unix:path=/run/dbus/system_bus_socket</listen><auth>EXTERNAL</auth><limit name="max_message_size">65536</limit><policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy></busconfig>
+CONFIG
+      env -i PATH=/usr/bin:/bin /usr/bin/dbus-daemon --nofork --nopidfile --config-file=/tmp/bus.conf &
+      daemon=$!
+      trap '\''kill -TERM "$daemon" 2>/dev/null || true; wait "$daemon" 2>/dev/null || true'\'' EXIT
+      for i in $(seq 1 50); do
+          test -S /run/dbus/system_bus_socket && break
+          kill -0 "$daemon" || exit 1
+          sleep .05
+      done
+      test -S /run/dbus/system_bus_socket
+      for outcome in challenge wrong cancel; do
+          env -i PATH=/usr/bin:/bin HOME=/tmp LC_ALL=C DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket timeout -k 2s 12s "$1" "$outcome"
+      done
+    ' bash "$scratch/client"
