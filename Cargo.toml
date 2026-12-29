@@ -1,0 +1,30 @@
+[package]
+name = "bd-polkit"
+version = "0.5.0-dev"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "Native Baby Dragon polkit authentication agent development fixture"
+repository = "https://github.com/vesper-dynamics/bd-polkit"
+
+[dependencies]
+bd-gui = { version = "=0.5.0-dev", path = "../bd-gui" }
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["x11", "wayland", "font-kit"] }
+zbus = { version = "=5.19.0", features = ["blocking-api"] }
+tempfile = "3"
+async-channel = "2"
+async-io = "2"
+futures-lite = "2"
+
+[dev-dependencies]
+wayland-client = "=0.31.15"
+wayland-protocols-wlr = { version = "0.3.12", features = ["client"] }
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[profile.dev]
+debug = 0
