@@ -544,10 +544,7 @@ dependencies = [
  "futures-lite",
  "gpui",
  "gpui_platform",
- "image",
  "tempfile",
- "wayland-client",
- "wayland-protocols-wlr",
  "zbus 5.19.0",
 ]
 

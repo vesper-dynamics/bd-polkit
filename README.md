@@ -17,7 +17,7 @@ Cancellation and timeout are explicit cancelled results.
 cargo build --locked
 ./target/debug/bd-polkit --fixture
 ./scripts/check
-./scripts/visual-smoke # optional private, nested Wayland fixture
+./scripts/visual-smoke # private session, through bd-testkit
 ```
 
 Select a synthetic identity, then Review challenge and Acknowledge fixture.
