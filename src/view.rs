@@ -3,11 +3,14 @@ use bd_gui::{
     ButtonVariant, Icon, Role, button, button_variant, col, color, drag_spacer, icon_button,
     keyboard_group, resize_grips, row, section_label, titlebar_shell,
 };
+use bd_gui::{
+    prelude::*,
+    ui::{Context, Decorations, Div, IntoElement, MouseButton, Render, Window, div, px},
+};
 use bd_polkit::{
     fixture::Fixture,
     model::{Outcome, Prompt, Snapshot},
 };
-use gpui::{Context, Div, IntoElement, Window, div, prelude::*, px};
 use std::time::Duration;
 
 pub struct Authentication {
@@ -56,7 +59,7 @@ impl Authentication {
         }
     }
     fn chrome(&self, w: &Window) -> Div {
-        let client = matches!(w.window_decorations(), gpui::Decorations::Client { .. });
+        let client = matches!(w.window_decorations(), Decorations::Client { .. });
         titlebar_shell()
             .child(
                 row()
@@ -66,16 +69,14 @@ impl Authentication {
                     .child(div().text_color(color(Role::Accent)).child("◆"))
                     .child("Vesper · Authentication preview")
                     .when(client, |d| {
-                        d.on_mouse_down(gpui::MouseButton::Left, |e, w, _| {
+                        d.on_mouse_down(MouseButton::Left, |e, w, _| {
                             if e.click_count == 2 {
                                 w.zoom_window()
                             } else {
                                 w.start_window_move()
                             }
                         })
-                        .on_mouse_down(gpui::MouseButton::Right, |e, w, _| {
-                            w.show_window_menu(e.position)
-                        })
+                        .on_mouse_down(MouseButton::Right, |e, w, _| w.show_window_menu(e.position))
                     }),
             )
             .child(drag_spacer(client))
@@ -201,7 +202,7 @@ impl Authentication {
             .child(body)
     }
 }
-impl gpui::Render for Authentication {
+impl Render for Authentication {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         keyboard_group(div().relative())
             .size_full()

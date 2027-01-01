@@ -542,8 +542,6 @@ dependencies = [
  "async-io",
  "bd-gui",
  "futures-lite",
- "gpui",
- "gpui_platform",
  "tempfile",
  "zbus 5.19.0",
 ]

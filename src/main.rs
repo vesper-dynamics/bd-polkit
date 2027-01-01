@@ -1,6 +1,6 @@
 //! Explicit private mock authentication agent UI. No real credential field.
 mod view;
-use gpui::{App, AppContext};
+use bd_gui::ui::{App, AppContext};
 use std::time::{Duration, Instant};
 
 fn main() {
@@ -33,7 +33,7 @@ fn main() {
         std::process::exit(1);
     }
     let app = if headless {
-        gpui_platform::headless()
+        bd_gui::headless_application()
     } else {
         bd_gui::application()
     };
