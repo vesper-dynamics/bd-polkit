@@ -1,6 +1,6 @@
 //! Explicit private mock authentication agent UI. No real credential field.
 mod view;
-use bd_gui::ui::{App, AppContext};
+use bd_gui::ui::App;
 use std::time::{Duration, Instant};
 
 fn main() {
@@ -32,38 +32,35 @@ fn main() {
         eprintln!("Private request did not arrive");
         std::process::exit(1);
     }
-    let app = if headless {
-        bd_gui::headless_application()
-    } else {
-        bd_gui::application()
-    };
     let passed = std::rc::Rc::new(std::cell::Cell::new(false));
     let done = passed.clone();
-    app.run(move |cx: &mut App| {
-        cx.on_window_closed(|cx, _| cx.quit()).detach();
-        let Ok(spec) = bd_gui::AppWindowSpec::standard("org.babydragon.polkit.fixture") else {
-            cx.quit();
-            return;
-        };
-        let opening = cx.open_window(spec.options(cx, None), move |w, cx| {
-            w.set_window_title("Baby Dragon Authentication · Development fixture");
-            cx.new(|cx| view::Authentication::new(fixture, cx))
-        });
-        cx.spawn(async move |cx| match opening.await {
-            Ok(_) => {
-                cx.update(|cx| cx.activate(true));
-                if headless {
-                    cx.background_executor()
-                        .timer(Duration::from_millis(250))
-                        .await;
-                    done.set(true);
-                    cx.update(|cx| cx.quit())
+    bd_gui::runtime::RuntimeApp::new()
+        .headless(headless)
+        .theme_sync(false)
+        .run(move |cx: &mut App| {
+            let Ok(spec) = bd_gui::AppWindowSpec::standard("org.babydragon.polkit.fixture") else {
+                cx.quit();
+                return;
+            };
+            let spec = spec.title("Baby Dragon Authentication · Development fixture");
+            let opening = bd_gui::runtime::open_window(cx, &spec, move |_, cx| {
+                view::Authentication::new(fixture, cx)
+            });
+            cx.spawn(async move |cx| match opening.await {
+                Ok(_) => {
+                    cx.update(|cx| cx.activate(true));
+                    if headless {
+                        cx.background_executor()
+                            .timer(Duration::from_millis(250))
+                            .await;
+                        done.set(true);
+                        cx.update(|cx| cx.quit())
+                    }
                 }
-            }
-            Err(_) => cx.update(|cx| cx.quit()),
-        })
-        .detach();
-    });
+                Err(_) => cx.update(|cx| cx.quit()),
+            })
+            .detach();
+        });
     if headless && !passed.get() {
         std::process::exit(1);
     }
