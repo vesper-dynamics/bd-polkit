@@ -1,11 +1,11 @@
 //! Native GPUI prompt. No input field for secrets or real account selection.
 use bd_gui::{
-    ButtonVariant, Icon, Role, button, button_variant, col, color, drag_spacer, icon_button,
-    keyboard_group, resize_grips, row, section_label, titlebar_shell,
+    ButtonVariant, Icon, Role, button, col, color, drag_spacer, icon_button, keyboard_group,
+    resize_grips, row, section_label, titlebar_shell,
 };
 use bd_gui::{
     prelude::*,
-    ui::{Context, Decorations, Div, IntoElement, MouseButton, Render, Window, div, px},
+    ui::{Context, Div, IntoElement, MouseButton, Render, Window, div, px},
 };
 use bd_polkit::{
     fixture::Fixture,
@@ -59,7 +59,7 @@ impl Authentication {
         }
     }
     fn chrome(&self, w: &Window) -> Div {
-        let client = matches!(w.window_decorations(), Decorations::Client { .. });
+        let client = bd_gui::is_client_decorated(w);
         titlebar_shell()
             .child(
                 row()
@@ -106,7 +106,11 @@ impl Authentication {
                             "identity-visitor"
                         },
                         label,
-                        self.selected == Some(uid),
+                        if self.selected == Some(uid) {
+                            ButtonVariant::Primary
+                        } else {
+                            ButtonVariant::Ghost
+                        },
                     )
                     .on_click(cx.listener(move |v, _, _, cx| {
                         v.selected = Some(uid);
@@ -129,11 +133,11 @@ impl Authentication {
                         "No password or authentication helper is available. Review the challenge only to exercise the agent lifecycle."
                     }))
                 .child(row().gap_2().justify_end()
-                    .child(button_variant("cancel", "Cancel", ButtonVariant::Secondary).on_click(cx.listener(|v,_,_,cx| {
+                    .child(button("cancel", "Cancel", ButtonVariant::Secondary).on_click(cx.listener(|v,_,_,cx| {
                         if let Some(prompt) = &v.snapshot.prompt { v.fixture.model.cancel(prompt); }
                         cx.notify();
                     })))
-                    .child(button_variant("review-confirm", if reviewing { "Acknowledge fixture" } else { "Review challenge" }, ButtonVariant::Primary)
+                    .child(button("review-confirm", if reviewing { "Acknowledge fixture" } else { "Review challenge" }, ButtonVariant::Primary)
                         .on_click(cx.listener(|v,_,_,cx| {
                             if let Some(prompt) = v.snapshot.prompt.clone() {
                                 if v.reviewed.as_ref() == Some(&prompt) {
@@ -144,7 +148,7 @@ impl Authentication {
                             }
                             cx.notify();
                         }))))
-                .child(button_variant("authority-cancel", "Simulate authority cancellation", ButtonVariant::Ghost).on_click(cx.listener(|v,_,_,cx| {
+                .child(button("authority-cancel", "Simulate authority cancellation", ButtonVariant::Ghost).on_click(cx.listener(|v,_,_,cx| {
                     v.fixture.cancel_from_authority(); cx.notify();
                 })))
         } else {
@@ -171,7 +175,7 @@ impl Authentication {
                 .child(div().text_size(px(21.)).child(title))
                 .child(div().text_color(color(Role::Muted)).child(text))
                 .child(
-                    button_variant(
+                    button(
                         "new-request",
                         "New synthetic request",
                         ButtonVariant::Secondary,

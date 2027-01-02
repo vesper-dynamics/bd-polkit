@@ -35,14 +35,14 @@ fn main() {
     let passed = std::rc::Rc::new(std::cell::Cell::new(false));
     let done = passed.clone();
     bd_gui::runtime::RuntimeApp::new()
-        .headless(headless)
-        .theme_sync(false)
+        .with_headless(headless)
+        .with_theme_sync(false)
         .run(move |cx: &mut App| {
             let Ok(spec) = bd_gui::AppWindowSpec::standard("org.babydragon.polkit.fixture") else {
                 cx.quit();
                 return;
             };
-            let spec = spec.title("Baby Dragon Authentication · Development fixture");
+            let spec = spec.with_title("Baby Dragon Authentication · Development fixture");
             let opening = bd_gui::runtime::open_window(cx, &spec, move |_, cx| {
                 view::Authentication::new(fixture, cx)
             });

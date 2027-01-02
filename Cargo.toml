@@ -8,7 +8,7 @@ description = "Native Baby Dragon polkit authentication agent development fixtur
 repository = "https://github.com/vesper-dynamics/bd-polkit"
 
 [dependencies]
-bd-gui = { version = "^0.5.0", path = "../bd-gui" }
+bd-gui = { version = "^0.6.0", path = "../bd-gui" }
 zbus = { version = "=5.19.0", features = ["blocking-api"] }
 tempfile = "3"
 async-channel = "2"
